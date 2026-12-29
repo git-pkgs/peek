@@ -39,6 +39,24 @@ func TestCLIJSONContract(t *testing.T) {
 	}
 }
 
+func TestBibTeXPrefix(t *testing.T) {
+	var output bytes.Buffer
+	if err := run([]string{prefixFlag}, strings.NewReader("@misc{k, title = {Example"), &output, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var got outputJSON
+	if err := json.Unmarshal(output.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.InputComplete || got.BytesLimited || len(got.Claims) != 1 {
+		t.Fatalf("unexpected record: %+v", got)
+	}
+	c := got.Claims[0]
+	if c.Kind != "bibtex-candidate" || c.Text != "k" || c.Value != (peek.Span{Start: 6, End: 7}) {
+		t.Fatalf("unexpected candidate: %+v", c)
+	}
+}
+
 func TestCLICompleteness(t *testing.T) {
 	for _, tc := range []struct {
 		name, data string

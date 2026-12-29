@@ -56,6 +56,7 @@ func (s *scanner) line(line Span, number int, terminated bool) {
 	if number <= codingLines {
 		s.coding(line, terminated)
 	}
+	s.bibtex(line)
 	s.metadata(line, terminated)
 	s.urls(line, terminated)
 }

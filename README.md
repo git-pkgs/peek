@@ -81,6 +81,7 @@ values remain exactly as written, without normalizing case or licence names.
 | `directive` | `directive-line` | `//go:build`, `//go:generate`, and `#pragma` lines |
 | `source-reference` | `source-comment`, `generated-from-comment` | Leading `source:` and `Generated from` header text |
 | `xml-declaration` | `xml-prolog` | A closed `<?xml ... ?>` prolog at the start, optionally after a UTF-8 BOM |
+| `bibtex-candidate` | `bibtex-header` | Citation key in a braced entry header through its first comma |
 | `url` | `http-token` | Delimited lowercase `http://` and `https://` tokens |
 
 `Kind` identifies the observation type, and `Rule` identifies its matching
@@ -136,6 +137,57 @@ Pass extracted SPDX values to `spdx` when syntax or identifier validation is
 needed. Use `licenses` for licence-text matching, or `reuse` for project
 headers, sidecars and annotations. Preserve the original claim and input
 completeness alongside any conclusions from those tools.
+
+### BibTeX candidates
+
+Peek looks for a single-line `@type{key,` header at the start of a line,
+allowing indentation, blockquote, bullet and backtick markers. This also
+works inside fenced code blocks. The entry type is alphabetic (ASCII);
+`@comment`, `@preamble` and `@string` are not citations. Parenthesized
+forms are deliberately omitted: at the comma, `@variable(model,` could be
+the start of a macro call.
+
+The evidence runs from `@` through the comma. The value is the citation key,
+without surrounding spaces. Neither a field nor a closing brace is implied.
+For example, with [bibtex](https://github.com/git-pkgs/bibtex) in the caller:
+
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+
+    "github.com/git-pkgs/bibtex"
+    "github.com/git-pkgs/peek"
+)
+
+func main() {
+    data := []byte("@misc{k, title = {Example")
+    result := peek.Inspect(peek.Input{Bytes: data, Complete: false})
+    for _, claim := range result.Claims {
+        if claim.Kind != peek.BibTeXCandidate {
+            continue
+        }
+        file, err := bibtex.Parse(data)
+        if err != nil {
+            log.Fatal(err)
+        }
+        fmt.Println(result.InputComplete, result.BytesLimited, len(file.Entries))
+        for _, d := range file.Diagnostics {
+            fmt.Println(d.Code)
+        }
+        break // Parse the input once, not once per candidate.
+    }
+}
+```
+
+Here the parser returns a partial entry with `unterminated_value` and
+`unterminated_entry` diagnostics. Keep `InputComplete` and `BytesLimited`
+with the result: the title may continue beyond this prefix. When available,
+pass the **full file**, not the claim or the scanned window, to
+`bibtex.Parse` (or `bibtex.Extract` for a README). An empty result does
+not rule out a citation later in the file.
 
 ## Performance
 

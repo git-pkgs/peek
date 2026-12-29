@@ -35,6 +35,7 @@ const (
 	Source               Kind = "source-reference"
 	URL                  Kind = "url"
 	XMLDeclaration       Kind = "xml-declaration"
+	BibTeXCandidate      Kind = "bibtex-candidate"
 )
 
 // Claim records lexical evidence, not a verified property of the file.

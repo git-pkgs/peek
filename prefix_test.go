@@ -56,6 +56,7 @@ func FuzzPrefixSafety(f *testing.F) {
 		f.Add([]byte(seed), uint32(len(seed)/2))
 		f.Add([]byte(seed), uint32(len(seed)))
 	}
+	f.Add([]byte("> @software{key, title={Example}}"), uint32(len("> @software{key,")))
 	f.Add(bytes.Repeat([]byte("http://x \n"), peek.MaxClaims+1), uint32(peek.MaxClaims))
 	f.Add(bytes.Repeat([]byte("x"), peek.MaxBytes+1), uint32(peek.MaxBytes))
 	f.Fuzz(func(t *testing.T, data []byte, index uint32) {
